@@ -36,7 +36,7 @@ The start screen also has **Put the desktop icons in order**. It puts the icons 
 
 - **You see the plan first.** The group is a guess from where each shortcut leads, so you can move any icon to another group before anything changes.
 - **One click puts them back.** Before it moves an icon, it writes down where every icon was and whether auto arrange was on. **Put the desktop icons back** returns each icon to its place, and turns auto arrange back on if it was on. It has to turn it off to arrange, or Windows would put the icons in its own order.
-- **Tested on fake files, not yet on a real desktop.** On Windows 11, in a stand-in: a window that shows a folder of fake files and shortcuts the way the desktop shows its icons. 25 icons were arranged and put back to the same pixel, and no file in the folder changed. Try it the same way with `python tests/demo_desktop.py`.
+- **Tested on fake files, then on a real desktop.** On Windows 11, first in a stand-in: a window that shows a folder of fake files and shortcuts the way the desktop shows its icons. 25 icons were arranged and put back to the same pixel, and no file in the folder changed. Then on a real desktop with three screens: 65 icons arranged on the main screen, all 65 put back to the same pixel (two of them on another screen), and arranged again. One guess was wrong: Wallpaper Engine opens through Steam, so it was put with the games. Try it on fake files with `python tests/demo_desktop.py`.
 
 ## What makes it safe
 
@@ -78,7 +78,7 @@ python3 scripts/putback.py undo ~/Downloads
 - The script cannot delete, but the AI that runs it may have other tools. The skill tells it to use only this script; that is an instruction, not a lock.
 - In a synced folder (iCloud, OneDrive, Dropbox), moves sync to your other devices. Files kept only online are never opened, so they are not downloaded: they get no preview and are not checked for duplicates.
 - Undo needs the hidden `.putback` folder inside the folder you tidied.
-- The desktop groups are a guess. A game started through a program putback does not know lands in Apps, until you move it.
+- The desktop groups are a guess. A game started through a program putback does not know lands in Apps, and a program sold on Steam lands in Games, until you move it.
 
 ## Similar projects
 

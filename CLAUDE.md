@@ -59,6 +59,7 @@ Next, in this order:
 1. Arranging the desktop: built (`desktop.py`, the start screen's button, plan screen with "Move to", put back).
    Tested on Windows 11 in the stand-in, by hand and in `tests/test_desktop.py`, also against `putback.exe`. Explorer
    folder windows give icons no free place since Windows 7, so the stand-in hosts the shell's own browser in desktop
-   mode. The real desktop is untried: touch it only after the owner says yes, and update the README's claim then.
+   mode. On the owner's real desktop (yes given 2026-12-17; 65 icons, three screens): arranged, all put back to the
+   same pixel, arranged again. Their desktop is left arranged; its record is in `%LOCALAPPDATA%\putback\desktop`.
 2. Mac tests running in CI, then a Mac app (`.app`).
 3. Sorting photos by the date they were taken (EXIF), and finding near-identical photos. Suggest only, never decide.
