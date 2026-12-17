@@ -13,6 +13,10 @@ You:    hmm, put it back
 Claude: Put back 214 items.
 ```
 
+[![Watch putback in 30 seconds](docs/video.jpg)](docs/putback.mp4)
+
+30 seconds, with sound. The numbers in it come from a real test run with generated files.
+
 ## The app
 
 ![The putback window while it tidies a folder](docs/moving.png)

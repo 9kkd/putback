@@ -41,14 +41,21 @@ plan, and one command puts everything back.
 
 ## Where it stands
 
-Works: engine, skill, window, `putback.exe`. Tested on Linux, and on Windows 11 with Python 3.12: all tests, the
-window in a real Edge window (start-up, folder chooser, closing), online-only files marked as OneDrive marks them,
-and `putback.exe` with no Python on the PATH. Not yet tried in a real OneDrive folder. The two workflows are written
-but have not run on GitHub yet.
+Public at github.com/9kkd/putback. Works: engine, skill, window, `putback.exe`. Tested on Linux, and on Windows 11
+with Python 3.12: all tests, the window in a real Edge window (start-up, folder chooser, closing), online-only files
+marked as OneDrive marks them, and `putback.exe` with no Python on the PATH. On GitHub, `build` passed and `test`
+passed on Windows and Linux; the Mac jobs never got a runner (GitHub capacity), so Mac is still untested. Tag
+`v0.1.0` made a draft release with both downloads; the owner publishes it. The owner ran `putback.exe` on their own
+Downloads and OneDrive folders: every move in the journals is accounted for. `docs/putback.mp4` is the launch video,
+made smaller for the repository.
 
 Next, in this order:
 
-1. Push, with the owner's yes, and see both workflows pass.
-2. The same for Mac (`.app`), tested by the Mac runner in CI.
+1. Arranging the desktop, the owner's idea. Start it when the owner says so. A button that orders the desktop icons
+   in groups: files together, then launchers (Steam, Epic, Riot, Rockstar, EA and the like), then games, then other
+   apps. It sets icon positions only and moves no file. It saves the old positions (and the auto-arrange setting)
+   first, and one click puts them back. The plan is shown first and the person can move an icon to another group,
+   because the grouping is a guess from each shortcut's target. Windows first. Try it in an Explorer window on a
+   folder of fake files and shortcuts; touch the real desktop only after the owner says yes.
+2. Mac tests running in CI, then a Mac app (`.app`).
 3. Sorting photos by the date they were taken (EXIF), and finding near-identical photos. Suggest only, never decide.
-4. First release on GitHub, with `putback.exe`, then the launch video.
