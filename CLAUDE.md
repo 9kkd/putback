@@ -17,7 +17,7 @@ plan, and one command puts everything back.
 - `tests/`: `python -m unittest discover tests` and `python tests/stress.py 3000`.
   `tests/demo.py` (or `Try it with fake files.bat`) makes a messy folder of fake files and opens it in the window.
   `PUTBACK_APP=dist/putback.exe` runs the window tests against the built program.
-- `.github/workflows/test.yml` runs the tests on Windows, Mac and Linux. `build.yml` makes the two downloads:
+- `.github/workflows/test.yml` runs the tests on Windows and Linux, `test-mac.yml` on a Mac when started by hand. `build.yml` makes the two downloads:
   `putback.exe` (PyInstaller, from `scripts/app.py`, never from `putback.pyw`: Windows imports a `.pyw` as module
   `putback`), tested against the window tests, and `putback-claude-skill.zip` (the skill). A `v*` tag publishes both
   as a release with `packaging/release-notes.md`, so pushing a tag needs the owner's yes. `packaging/putback.ico` is

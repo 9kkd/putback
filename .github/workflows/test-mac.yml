@@ -1,0 +1,34 @@
+name: test on Mac
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.os }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Run by hand: on every push these jobs waited for a runner that never came.
+        os: [macos-latest]
+        python: ["3.x"]
+        include:
+          - { os: macos-latest, python: "3.9" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Tests
+        run: python -m unittest discover tests -v
+      - name: Move 3,000 files and put them back, then again with the process killed partway
+        run: python tests/stress.py 3000
