@@ -212,6 +212,7 @@ if os.name == "nt":
     CLSIDFromString = _api("ole32", "CLSIDFromString", HR, c_wchar_p, POINTER(GUID))
     SHGetPathFromIDListW = _api("shell32", "SHGetPathFromIDListW", W.BOOL, c_void_p, c_wchar_p)
     SHGetNameFromIDList = _api("shell32", "SHGetNameFromIDList", HR, c_void_p, c_int, POINTER(c_void_p))
+    SHGetKnownFolderPath = _api("shell32", "SHGetKnownFolderPath", HR, POINTER(GUID), W.DWORD, W.HANDLE, POINTER(c_void_p))
     SHCreateItemFromParsingName = _api("shell32", "SHCreateItemFromParsingName", HR, c_wchar_p, c_void_p, POINTER(GUID), POINTER(c_void_p))
     StrRetToBufW = _api("shlwapi", "StrRetToBufW", HR, POINTER(STRRET), c_void_p, c_wchar_p, c_uint)
     GetClientRect = _api("user32", "GetClientRect", W.BOOL, W.HWND, POINTER(W.RECT))
@@ -270,6 +271,9 @@ if os.name == "nt":
     Browser_BrowseToIDList, Browser_GetCurrentView = _method(13, c_void_p, c_uint), _method(17, POINTER(GUID), POINTER(c_void_p))
     Link_GetPath, Link_GetIDList = _method(3, c_wchar_p, c_int, c_void_p, W.DWORD), _method(4, POINTER(c_void_p))
     Link_GetArguments, PersistFile_Load = _method(10, c_wchar_p, c_int), _method(5, c_wchar_p, W.DWORD)
+    Link_SetDescription, Link_SetWorkingDirectory = _method(7, c_wchar_p), _method(9, c_wchar_p)
+    Link_SetArguments, Link_SetIconLocation, Link_SetPath = _method(11, c_wchar_p), _method(17, c_wchar_p, c_int), _method(20, c_wchar_p)
+    PersistFile_Save = _method(6, c_wchar_p, W.BOOL)
     GetImage = _method(3, SIZE, c_int, POINTER(W.HBITMAP))
 
     IIDS = {k: v for k, v in (
@@ -280,7 +284,8 @@ if os.name == "nt":
         ("IShellView", "{000214E3-0000-0000-C000-000000000046}"), ("ShellLink", "{00021401-0000-0000-C000-000000000046}"),
         ("IShellLinkW", "{000214F9-0000-0000-C000-000000000046}"), ("IPersistFile", "{0000010B-0000-0000-C000-000000000046}"),
         ("IShellItemImageFactory", "{BCC18B79-BA16-442F-80C4-8A59C30C463B}"),
-        ("ExplorerBrowser", "{71F96385-DDD6-48D3-A0C1-AE06E8B055FB}"), ("IExplorerBrowser", "{DFD3B6B5-C10C-4BE9-85F6-A66969F402F6}"))}
+        ("ExplorerBrowser", "{71F96385-DDD6-48D3-A0C1-AE06E8B055FB}"), ("IExplorerBrowser", "{DFD3B6B5-C10C-4BE9-85F6-A66969F402F6}"),
+        ("DesktopFolder", "{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}"))}
 
     def iid(name):
         g = GUID()
@@ -363,7 +368,15 @@ class Shell:
         """The icon Windows shows for an item, as PNG. Icons only: a picture's preview would make a cloud file download."""
         item, bitmap = c_void_p(), W.HBITMAP()
         SHCreateItemFromParsingName(key, None, byref(iid("IShellItemImageFactory")), byref(item))
-        GetImage(self.keep(item), SIZE(size, size), 0x4, byref(bitmap))
+        self.keep(item)
+        for again in range(40):  # with many asked at once, Windows may answer "not ready yet" (E_PENDING): ask again
+            try:
+                GetImage(item, SIZE(size, size), 0x4, byref(bitmap))
+                break
+            except OSError as e:
+                if e.winerror != -2147483638 or again == 39:
+                    raise
+                time.sleep(0.05)
         try:
             info = BITMAP()
             GetObjectW(bitmap, ctypes.sizeof(info), byref(info))
@@ -673,6 +686,51 @@ def undo(where=None):
 def picture(key):
     with Shell() as shell:
         return shell.picture(key)
+
+
+# ---------------------------------------------------------------- a shortcut to the window, on the desktop
+
+SHORTCUT = "putback.lnk"
+
+
+def desktop_folder():
+    """The folder the desktop shows: the person's own, wherever OneDrive or a setting has moved it."""
+    with Shell() as shell:
+        raw = c_void_p()
+        SHGetKnownFolderPath(byref(iid("DesktopFolder")), 0, None, byref(raw))
+        shell.memory.append(raw.value)
+        return ctypes.wstring_at(raw.value)
+
+
+def program():
+    """What starts this window: putback.exe itself, or Python without a console window and app.py."""
+    if getattr(sys, "frozen", False):
+        return sys.executable, "", os.path.dirname(sys.executable), sys.executable
+    here = os.path.dirname(os.path.abspath(__file__))
+    quiet = re.sub(r"python(\.exe)?$", r"pythonw\1", sys.executable, flags=re.I)
+    quiet = quiet if os.path.isfile(quiet) else sys.executable
+    icon = os.path.join(os.path.dirname(here), "packaging", "putback.ico")
+    return quiet, f'"{os.path.join(here, "app.py")}"', os.path.dirname(here), icon if os.path.isfile(icon) else quiet
+
+
+def add_shortcut(folder=None):
+    """A shortcut to this window, on the desktop or in folder. Never over a file already there: then it returns
+    (path, False) and changes nothing."""
+    path = os.path.join(folder or desktop_folder(), SHORTCUT)
+    target, args, start_in, icon = program()
+    try:  # the name is taken first, so that nothing that is there can be written over
+        os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644))
+    except FileExistsError:
+        return path, False
+    with Shell() as shell:
+        link = shell.new("ShellLink", "IShellLinkW", 0x1)
+        Link_SetPath(link, target)
+        Link_SetArguments(link, args)
+        Link_SetWorkingDirectory(link, start_in)
+        Link_SetIconLocation(link, icon, 0)
+        Link_SetDescription(link, "putback: tidy folders by moving only, with undo")
+        PersistFile_Save(shell.ask(link, "IPersistFile"), path, True)
+    return path, True
 
 
 def main(argv=None):

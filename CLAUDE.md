@@ -8,6 +8,7 @@ plan, and one command puts everything back.
 - `scripts/putback.py` is the engine: scan, check, apply, undo, history. Standard library only.
 - `scripts/desktop.py` puts the desktop's icons in groups (Windows): plan, arrange, undo. It sets where icons sit
   through the shell and moves no file. It writes down every icon's place first, in `%LOCALAPPDATA%\putback\desktop`.
+  `add_shortcut` puts a shortcut to the window on the desktop, only where no file of that name is.
   `StandIn` is a window that shows a folder the way the desktop does, to try it on fake files: `app.py --try-desktop
   FOLDER`, or `tests/demo_desktop.py`. `PUTBACK_TRY_AT=x,y` says where it opens.
 - `scripts/app.py` is the window: a local server on 127.0.0.1 plus `scripts/ui/` (plain HTML, CSS, JS, no build step).
@@ -29,7 +30,8 @@ plan, and one command puts everything back.
 1. No call in `scripts/` may delete, overwrite, or copy-and-drop a user's file. Two tests read the source and check it.
    Never loosen those tests to make a change pass.
 2. Only `putback.py` changes files. The app goes through `check` and `apply`. `desktop.py` changes only where icons
-   sit, and writes only its own records; `tests/test_desktop.py` reads its source too.
+   sit, and writes only its own records and a new shortcut to the window (never over a file that is there);
+   `tests/test_desktop.py` reads its source too.
 3. Every move is written to the journal, with fsync, before it happens. Undo must work after a kill at any point.
 4. The app accepts only moves that were on screen, and refuses a file that changed since.
 5. The local server checks Host, Origin and the key on every `/api` call. File names reach the page as text, never as HTML.

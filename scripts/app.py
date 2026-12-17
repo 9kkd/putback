@@ -207,7 +207,7 @@ class Job:
         return "desk-returned"
 
     def desk_name(self):
-        return f"Stand-in desktop: {self.where.folder}" if self.where else "Desktop"
+        return f"Stand-in desktop: {os.path.basename(self.where.folder)}" if self.where else "Desktop"
 
     def view(self, since, run):
         """What the window asks for every moment. Kept small: the plan itself is fetched once, from plan()."""
@@ -233,11 +233,16 @@ class Job:
                 rows.append({"path": str(d), "name": d.name, "loose": loose, "undo": again})
             except (OSError, pb.Stop):
                 pass
-        icons = {"can": os.name == "nt", "undo": False}
+        icons = {"can": os.name == "nt", "undo": False, "add": False}
         if icons["can"]:
             with contextlib.suppress(OSError):
                 icons["undo"] = bool(desktop.waiting(self.where.id if self.where else "desktop"))
+            with contextlib.suppress(OSError, pb.Stop):  # offer a shortcut to this window while there is none
+                icons["add"] = not os.path.exists(os.path.join(self.shortcut_folder(), desktop.SHORTCUT))
         return {"folders": rows, "desktop": icons}
+
+    def shortcut_folder(self):
+        return self.where.folder if self.where else desktop.desktop_folder()
 
 
 def pick_folder():
@@ -397,6 +402,13 @@ class Handler(BaseHTTPRequestHandler):
                 job.start("arranging", job.desk_arrange, groups)
             elif url.path == "/api/desk/undo":
                 job.start("desk-returning", job.desk_undo)
+            elif url.path == "/api/shortcut":
+                try:
+                    made = desktop.add_shortcut(job.shortcut_folder())[1]
+                except OSError as e:
+                    raise pb.Stop(f"Could not add the shortcut: {e.strerror or e}") from None
+                where = "the stand-in desktop" if job.where else "your desktop"
+                return self.send({"made": made, "text": f"putback is on {where}." if made else f"There is already a putback shortcut on {where}."})
             elif url.path == "/api/home":
                 if job.phase not in BUSY:
                     job.phase, job.error = "home", ""

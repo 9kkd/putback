@@ -1,7 +1,7 @@
 """Arranging desktop icons: which group each icon goes in, where it goes, the record that puts it back, and, on
 Windows, the real thing in a stand-in desktop of fake files (never the real desktop).
 PUTBACK_TRY_AT=x,y opens the stand-in desktops there, say on a screen nobody is using."""
-import ast, os, subprocess, sys, tempfile, time, unittest, unittest.mock, urllib.error, urllib.parse, urllib.request
+import ast, concurrent.futures, os, subprocess, sys, tempfile, time, unittest, unittest.mock, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "scripts"))
@@ -150,6 +150,22 @@ class StandIn(unittest.TestCase):
         d.undo(s)
         self.assertTrue(d.plan(s)["auto"])
 
+    def test_shortcut_to_the_window(self):
+        path, made = d.add_shortcut(str(self.desk))
+        self.assertTrue(made)
+        self.assertEqual(Path(path), self.desk / "putback.lnk")
+        with d.Shell() as shell:
+            link = shell.shortcut(path)
+        target, args = d.program()[:2]
+        self.assertEqual((os.path.normcase(link["target"]), link["args"]), (os.path.normcase(target), args))
+        self.assertTrue(os.path.isfile(link["target"]))
+        made_first = Path(path).read_bytes()
+        self.assertEqual(d.add_shortcut(str(self.desk)), (path, False))  # a second time: nothing is written over
+        self.assertEqual(Path(path).read_bytes(), made_first)
+        mine = Path(self.t.name) / "mine"; mine.mkdir(); (mine / "putback.lnk").write_bytes(b"a file of the person's own")
+        self.assertFalse(d.add_shortcut(str(mine))[1])
+        self.assertEqual((mine / "putback.lnk").read_bytes(), b"a file of the person's own")
+
     def test_through_the_window(self):
         import test_app
         p = subprocess.Popen([*test_app.APP, "--no-window", "--try-desktop", str(self.desk)], stdout=subprocess.PIPE, text=True,
@@ -168,8 +184,10 @@ class StandIn(unittest.TestCase):
         self.assertTrue(w.call("/api/home")[1]["desktop"]["can"])
         w.call("/api/desk/look", {}); w.until("desk")
         groups = w.call("/api/desk/plan")[1]["groups"]
-        status, icon = raw("/api/desk/icon?k=" + urllib.parse.quote(groups[0]["icons"][0]["key"]))
-        self.assertEqual((status, icon[:4]), (200, b"\x89PNG"))
+        every = [i["key"] for g in groups for i in g["icons"]]
+        with concurrent.futures.ThreadPoolExecutor(len(every)) as pool:  # all at once, as the window asks for them
+            icons = list(pool.map(lambda k: raw("/api/desk/icon?k=" + urllib.parse.quote(k)), every))
+        self.assertEqual([(s, b[:4]) for s, b in icons], [(200, b"\x89PNG")] * len(every))
         self.assertEqual(raw("/api/desk/icon?k=" + urllib.parse.quote("C:\\Windows\\notepad.exe"))[0], 404)  # only icons on screen
         w.call("/api/desk/arrange", {"groups": [["C:\\not\\shown.lnk"], [], [], []]}); time.sleep(0.3)
         self.assertIn("not the plan on screen", w.until("desk")["error"])
@@ -179,6 +197,11 @@ class StandIn(unittest.TestCase):
         self.assertTrue(w.call("/api/home")[1]["desktop"]["undo"])
         w.call("/api/desk/undo", {}); self.assertEqual(w.until("desk-returned", "home")["phase"], "desk-returned")
         self.assertFalse(w.call("/api/home")[1]["desktop"]["undo"])
+        self.assertTrue(w.call("/api/home")[1]["desktop"]["add"])  # in the stand-in, its folder is the desktop
+        self.assertEqual(w.call("/api/shortcut", {})[1]["made"], True)
+        self.assertTrue((self.desk / "putback.lnk").is_file())
+        self.assertFalse(w.call("/api/home")[1]["desktop"]["add"])
+        self.assertEqual(w.call("/api/shortcut", {})[1]["made"], False)
 
 
 if __name__ == "__main__":

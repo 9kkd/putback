@@ -26,6 +26,8 @@ Pick a folder, read the plan, untick what should stay, and watch it happen. One 
 - **Windows:** download [putback.exe](https://github.com/9kkd/putback/releases/latest/download/putback.exe) and double-click it. It needs no Python. It is not signed, so the first time Windows SmartScreen says it "protected your PC": choose **More info**, then **Run anyway**. With Python installed, you can instead double-click `Start on Windows.bat`.
 - **Mac and Linux:** with Python 3.9 or newer, [download the code](https://github.com/9kkd/putback/archive/refs/heads/main.zip) and run `python3 scripts/app.py`.
 
+On Windows, **Add putback to the desktop** on the start screen puts a shortcut to it on your desktop. It never replaces a file that is already there.
+
 It works on its own, sorting by kind of file, or with Claude, which reads the names and groups files by what they are for. It opens in Edge, Chrome or Brave as its own window, or as a tab in any other browser. Nothing leaves your computer: the page is served to your own machine only, behind a one-time key.
 
 It is light. On Windows 11, putback itself used about 20 MB of memory and almost no processor while waiting; its window, an Edge window, added about 150 MB. While files move, putback uses about half of one processor core, because each move is saved to disk before it happens. Pictures are shown small: a folder of 12-megapixel photos is not loaded at full size.

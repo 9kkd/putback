@@ -64,7 +64,15 @@ async function home() {
     el("p", { className: "soft" }, "Looking changes nothing. You see the whole plan before anything moves."),
     desktop.can && el("div", { className: "row" },
       el("button", { type: "button", className: "plain", on: { click: () => act("/api/desk/look", {}) } }, "Put the desktop icons in order"),
-      desktop.undo && el("button", { type: "button", className: "link", on: { click: () => act("/api/desk/undo", {}) } }, "Put the desktop icons back")));
+      desktop.undo && el("button", { type: "button", className: "link", on: { click: () => act("/api/desk/undo", {}) } }, "Put the desktop icons back"),
+      desktop.add && el("button", { type: "button", className: "link", on: { click: (e) => addShortcut(e.currentTarget) } }, "Add putback to the desktop")));
+}
+async function addShortcut(button) {
+  try {
+    const { text } = await ask("/api/shortcut", {});
+    button.replaceWith(el("span", { className: "soft" }, text));
+    say(text);
+  } catch (e) { fail(e.message); }
 }
 const wait = (title, note) => page("mid", el("h1", {}, title), el("div", { className: "track wait" }, el("i")), el("p", { className: "soft" }, note));
 const looking = () => wait(`Looking through ${S.name || "your folder"}`, "Reading names and comparing files that have the same size. Nothing is being changed.");
