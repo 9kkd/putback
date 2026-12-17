@@ -6,6 +6,10 @@ plan, and one command puts everything back.
 ## Map
 
 - `scripts/putback.py` is the engine: scan, check, apply, undo, history. Standard library only.
+- `scripts/desktop.py` puts the desktop's icons in groups (Windows): plan, arrange, undo. It sets where icons sit
+  through the shell and moves no file. It writes down every icon's place first, in `%LOCALAPPDATA%\putback\desktop`.
+  `StandIn` is a window that shows a folder the way the desktop does, to try it on fake files: `app.py --try-desktop
+  FOLDER`, or `tests/demo_desktop.py`. `PUTBACK_TRY_AT=x,y` says where it opens.
 - `scripts/app.py` is the window: a local server on 127.0.0.1 plus `scripts/ui/` (plain HTML, CSS, JS, no build step).
 - `putback.pyw`, `Start on Windows.bat` start the window without a console.
 - `SKILL.md` is what Claude follows when someone installs the skill. `README.md` is for people.
@@ -24,7 +28,8 @@ plan, and one command puts everything back.
 
 1. No call in `scripts/` may delete, overwrite, or copy-and-drop a user's file. Two tests read the source and check it.
    Never loosen those tests to make a change pass.
-2. Only `putback.py` changes files. The app goes through `check` and `apply`.
+2. Only `putback.py` changes files. The app goes through `check` and `apply`. `desktop.py` changes only where icons
+   sit, and writes only its own records; `tests/test_desktop.py` reads its source too.
 3. Every move is written to the journal, with fsync, before it happens. Undo must work after a kill at any point.
 4. The app accepts only moves that were on screen, and refuses a file that changed since.
 5. The local server checks Host, Origin and the key on every `/api` call. File names reach the page as text, never as HTML.
@@ -51,11 +56,9 @@ made smaller for the repository.
 
 Next, in this order:
 
-1. Arranging the desktop, the owner's idea. Start it when the owner says so. A button that orders the desktop icons
-   in groups: files together, then launchers (Steam, Epic, Riot, Rockstar, EA and the like), then games, then other
-   apps. It sets icon positions only and moves no file. It saves the old positions (and the auto-arrange setting)
-   first, and one click puts them back. The plan is shown first and the person can move an icon to another group,
-   because the grouping is a guess from each shortcut's target. Windows first. Try it in an Explorer window on a
-   folder of fake files and shortcuts; touch the real desktop only after the owner says yes.
+1. Arranging the desktop: built (`desktop.py`, the start screen's button, plan screen with "Move to", put back).
+   Tested on Windows 11 in the stand-in, by hand and in `tests/test_desktop.py`, also against `putback.exe`. Explorer
+   folder windows give icons no free place since Windows 7, so the stand-in hosts the shell's own browser in desktop
+   mode. The real desktop is untried: touch it only after the owner says yes, and update the README's claim then.
 2. Mac tests running in CI, then a Mac app (`.app`).
 3. Sorting photos by the date they were taken (EXIF), and finding near-identical photos. Suggest only, never decide.

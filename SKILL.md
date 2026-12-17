@@ -77,6 +77,19 @@ old place, it lists that for the user to decide.
 If the user wants to free up space, show them the `Duplicates to review` folder and let them
 delete it themselves.
 
+## Desktop icons (Windows)
+
+If the user wants the icons on their desktop in order, not files moved into folders, use `desktop.py`. It
+changes only where icons sit and moves no file.
+
+1. `python "<folder of this file>/scripts/desktop.py" plan > desk.json` gives the groups: files and folders,
+   game launchers, games, other apps. Show them, and say the grouping is a guess from where each shortcut leads.
+2. If the user wants an icon in another group, move its row to that group in the JSON.
+3. On their yes: `desktop.py arrange desk.json`. It writes down where every icon was before it moves one.
+4. `desktop.py undo` puts every icon back where it was, and turns auto arrange back on if it was on.
+
+The window does the same from its start screen: **Put the desktop icons in order**.
+
 ## Be honest about the limits
 
 putback is not a backup. In a folder synced by iCloud, OneDrive, Dropbox or Google Drive, the moves

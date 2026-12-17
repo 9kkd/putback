@@ -7,6 +7,9 @@ files goes through putback.py; this file has no call that moves, writes or delet
   app.py                  pick a folder in the window
   app.py FOLDER           start with that folder
   app.py --plan PLAN      review a plan that an assistant prepared, then wait and print what the person did
+  app.py --try-desktop FOLDER   arrange icons in a stand-in desktop showing FOLDER, never the real desktop
+
+On Windows it also puts the desktop's icons in groups, through desktop.py, which moves no file.
 """
 import argparse, contextlib, io, json, os, re, secrets, subprocess, sys, threading, time, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -16,6 +19,7 @@ from urllib.parse import parse_qs, urlsplit
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import putback as pb  # noqa: E402
+import desktop  # noqa: E402
 
 KINDS = {
     "Photos": "jpg jpeg png heic heif webp gif tif tiff bmp raw cr2 cr3 nef arw dng",
@@ -90,6 +94,9 @@ def usual_folders():
 
 # ---------------------------------------------------------------- what the window shows
 
+BUSY = ("looking", "moving", "returning", "desk-looking", "arranging", "desk-returning")
+
+
 class Job:
     """One thing at a time: look, move or put back. The window asks for news a few times a second."""
 
@@ -99,14 +106,18 @@ class Job:
         self.root, self.moves, self.left, self.stats, self.cloud, self.by = None, [], [], {}, set(), "rules"
         self.done, self.total, self.events, self.run, self.undoable = 0, 0, [], 0, False
         self.report = "Closed without moving anything."
+        self.where, self.desk, self.icons = None, None, {}  # a stand-in desktop or the real one; its plan; icons shown
 
     def start(self, phase, work, *args):
         with self.lock:
-            if self.phase in ("looking", "moving", "returning"):
+            if self.phase in BUSY:
                 raise pb.Stop("Still busy with the last step.")
             before = self.phase
             self.phase, self.error, self.result = phase, "", ""
             self.done, self.total, self.events, self.run = 0, 0, [], self.run + 1
+
+        files = phase in ("looking", "moving", "returning")  # not the desktop's icons, which have no "stopped" screen
+        back = before if before in ("plan", "desk") else "home"
 
         def go():
             try:
@@ -114,9 +125,9 @@ class Job:
             except (pb.Stop, OSError) as e:
                 self.error = str(e)
                 # if some files did move, the next screen has to offer undo
-                after = "stopped" if self.done else ("plan" if before == "plan" else "home")
+                after = "stopped" if self.done and files else back
             except Exception as e:  # never leave the window waiting
-                self.error, after = f"Unexpected problem: {type(e).__name__}: {e}", "stopped"
+                self.error, after = f"Unexpected problem: {type(e).__name__}: {e}", "stopped" if files else back
             self.phase = after
         threading.Thread(target=go, daemon=True).start()
 
@@ -176,12 +187,35 @@ class Job:
             return "stopped"
         return "returned"
 
+    # the desktop's icons: only where they sit changes, never a file
+    def desk_look(self):
+        self.desk, self.icons = desktop.plan(self.where), {}
+        return "desk"
+
+    def desk_arrange(self, groups):
+        shown = {i["key"] for g in self.desk["groups"] for i in g["icons"]} if self.desk else set()
+        if not shown or any(k not in shown for g in groups for k in g):
+            raise pb.Stop("That is not the plan on screen.")
+        self.done = desktop.arrange(groups, self.where)
+        self.result = self.report = f"Arranged {self.done} icons. No file moved."
+        return "arranged"
+
+    def desk_undo(self):
+        self.done = desktop.undo(self.where)
+        self.result = f"Put {self.done} icons back where they were."
+        self.report += " Then: " + self.result
+        return "desk-returned"
+
+    def desk_name(self):
+        return f"Stand-in desktop: {self.where.folder}" if self.where else "Desktop"
+
     def view(self, since, run):
         """What the window asks for every moment. Kept small: the plan itself is fetched once, from plan()."""
         since = since if run == self.run else 0
+        desk = self.phase.startswith("desk") or self.phase in ("arranging", "arranged")
         return {"phase": self.phase, "error": self.error, "result": self.result, "done": self.done, "total": self.total,
-                "run": self.run, "from": since, "events": self.events[since:since + 500], "root": str(self.root or ""),
-                "name": self.root.name if self.root else ""}
+                "run": self.run, "from": since, "events": self.events[since:since + 500],
+                "root": self.desk_name() if desk else str(self.root or ""), "name": self.root.name if self.root else ""}
 
     def plan(self):
         return {"by": self.by, "left": self.left, "moves": [
@@ -199,7 +233,11 @@ class Job:
                 rows.append({"path": str(d), "name": d.name, "loose": loose, "undo": again})
             except (OSError, pb.Stop):
                 pass
-        return {"folders": rows}
+        icons = {"can": os.name == "nt", "undo": False}
+        if icons["can"]:
+            with contextlib.suppress(OSError):
+                icons["undo"] = bool(desktop.waiting(self.where.id if self.where else "desktop"))
+        return {"folders": rows, "desktop": icons}
 
 
 def pick_folder():
@@ -268,7 +306,7 @@ class Server(ThreadingHTTPServer):
             if time.time() - last > 10:  # the computer was asleep: give the window time to call again
                 self.seen = time.time()
             last = time.time()
-            busy = self.job.phase in ("looking", "moving", "returning")
+            busy = self.job.phase in BUSY
             gone = self.closing and time.time() - self.closing > 4 and self.calls == self.calls_at_close
             if not busy and (gone or time.time() - self.seen > QUIET):
                 return self.shutdown()
@@ -317,6 +355,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(job.plan())
         if url.path == "/api/home":
             return self.send(job.home())
+        if url.path == "/api/desk/plan":
+            return self.send(job.desk or {"groups": []})
+        if url.path == "/api/desk/icon":  # only icons of the plan on screen
+            key = q.get("k", [""])[0]
+            if job.desk and any(key == i["key"] for g in job.desk["groups"] for i in g["icons"]):
+                if key not in job.icons:
+                    with contextlib.suppress(OSError, pb.Stop):
+                        job.icons[key] = desktop.picture(key)
+                if job.icons.get(key):
+                    return self.send(job.icons[key], "image/png", cache="private, max-age=600")
         if url.path == "/api/picture":
             rel = q.get("p", [""])[0]
             f = job.root / rel if job.root and rel in job.stats and rel not in job.cloud else None
@@ -340,8 +388,17 @@ class Handler(BaseHTTPRequestHandler):
                 job.start("moving", job.move, [{"from": str(m["from"]), "to": str(m["to"])} for m in body["moves"]])
             elif url.path == "/api/undo":
                 job.start("returning", job.put_back, str(body["folder"]))
+            elif url.path == "/api/desk/look":
+                job.start("desk-looking", job.desk_look)
+            elif url.path == "/api/desk/arrange":
+                groups = [[str(k) for k in g] for g in body["groups"]]
+                if len(groups) != len(desktop.GROUPS):
+                    raise ValueError
+                job.start("arranging", job.desk_arrange, groups)
+            elif url.path == "/api/desk/undo":
+                job.start("desk-returning", job.desk_undo)
             elif url.path == "/api/home":
-                if job.phase not in ("looking", "moving", "returning"):
+                if job.phase not in BUSY:
                     job.phase, job.error = "home", ""
             elif url.path == "/api/choose":
                 return self.send({"folder": choose_folder()})
@@ -384,12 +441,15 @@ def main(argv=None):
     ap.add_argument("--plan")
     ap.add_argument("--no-window", action="store_true", help="print the address instead of opening it")
     ap.add_argument("--choose-folder", action="store_true", help=argparse.SUPPRESS)
+    ap.add_argument("--try-desktop", metavar="FOLDER", help="arrange icons in a stand-in desktop showing FOLDER, not the real one")
     a = ap.parse_args(argv)
     if a.choose_folder:
         pick_folder()
         return 0
     job = Job()
     try:
+        if a.try_desktop:
+            job.where = desktop.StandIn(a.try_desktop)
         if a.plan:
             job.load(a.plan)
         elif a.folder:

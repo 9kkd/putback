@@ -27,6 +27,8 @@ const size = (b) => b < 1e3 ? `${b} B` : b < 1e6 ? `${Math.round(b / 1e3)} KB` :
 const folder = (inside = "") => el("span", { className: "folder", ariaHidden: "true" }, el("i", { className: "num" }, inside));
 const picture = (p) => `/api/picture?p=${encodeURIComponent(p)}&t=${encodeURIComponent(token)}`;
 const say = (t) => { $("news").textContent = t; };
+const fact = (n, t) => el("div", {}, el("span", { className: "num" }, n.toLocaleString("en-US")), el("span", { className: "soft" }, t));
+const icon = (k) => `/api/desk/icon?k=${encodeURIComponent(k)}&t=${encodeURIComponent(token)}`;
 
 async function ask(path, body) {
   const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "X-Putback": token }, body: body && JSON.stringify(body) });
@@ -47,7 +49,7 @@ function page(cls, ...kids) {
 
 // ---------------------------------------------------------------- screens
 async function home() {
-  const { folders } = await ask("/api/home");
+  const { folders, desktop } = await ask("/api/home");
   if (S.phase !== "home") return;
   const input = el("input", { type: "text", placeholder: "Or paste the path of any folder", ariaLabel: "Folder path", spellcheck: false });
   const look = (f) => f && act("/api/look", { folder: f });
@@ -59,11 +61,13 @@ async function home() {
       el("button", { type: "button", className: "plain", on: { click: async () => {
         try { const { folder: f } = await ask("/api/choose", {}); if (f === null) fail("The folder chooser is not available here. Paste the path instead."); else look(f); } catch (e) { fail(e.message); }
       } } }, "Browse"), el("button", { className: "go" }, "Look inside")),
-    el("p", { className: "soft" }, "Looking changes nothing. You see the whole plan before anything moves."));
+    el("p", { className: "soft" }, "Looking changes nothing. You see the whole plan before anything moves."),
+    desktop.can && el("div", { className: "row" },
+      el("button", { type: "button", className: "plain", on: { click: () => act("/api/desk/look", {}) } }, "Put the desktop icons in order"),
+      desktop.undo && el("button", { type: "button", className: "link", on: { click: () => act("/api/desk/undo", {}) } }, "Put the desktop icons back")));
 }
-function looking() {
-  page("mid", el("h1", {}, `Looking through ${S.name || "your folder"}`), el("div", { className: "track wait" }, el("i")), el("p", { className: "soft" }, "Reading names and comparing files that have the same size. Nothing is being changed."));
-}
+const wait = (title, note) => page("mid", el("h1", {}, title), el("div", { className: "track wait" }, el("i")), el("p", { className: "soft" }, note));
+const looking = () => wait(`Looking through ${S.name || "your folder"}`, "Reading names and comparing files that have the same size. Nothing is being changed.");
 
 async function plan() {
   const { moves, left, by } = await ask("/api/plan"), groups = new Map();
@@ -99,6 +103,53 @@ async function plan() {
     el("div", { className: "bar" }, el("p", { className: "zero" }, el("span", { className: "num" }, "0"), "deletions"), el("button", { type: "button", className: "plain", on: { click: () => act("/api/home", {}) } }, "Cancel"), go));
   if (boxes.length <= 4 && moves.length <= 40) boxes.forEach((d) => { d.open = true; });
   refresh(); keepPictures(moves);
+}
+
+// ---------------------------------------------------------------- the desktop's icons: only their places change
+async function deskPlan() {
+  const { groups, auto } = await ask("/api/desk/plan");
+  if (S.phase !== "desk") return;
+  const names = groups.map((g) => g.name), all = groups.flatMap((g) => g.icons).sort((a, b) => a.order - b.order), into = new Map();
+  groups.forEach((g, n) => g.icons.forEach((i) => into.set(i.key, n)));
+  const opened = new Set(names), holder = el("div", { className: "plan" });
+  const go = el("button", { type: "button", className: "go", disabled: !all.length, on: { click: () => {
+    act("/api/desk/arrange", { groups: names.map((_, n) => all.filter((i) => into.get(i.key) === n).map((i) => i.key)) });
+  } } }, all.length ? `Arrange ${many(all.length, "icon")}` : "No icons to arrange");
+  const row = (i) => {
+    const pick = el("select", { ariaLabel: `Move ${i.name} to another group`, on: { change: () => { into.set(i.key, +pick.value); draw(i.key); } } },
+      el("option", { value: "", disabled: true, selected: true, hidden: true }, "Move to…"),
+      ...names.map((n, k) => (into.get(i.key) === k ? null : el("option", { value: k }, n))));
+    pick.dataset.k = i.key;
+    const img = el("img", { className: "thumb ico", alt: "", src: icon(i.key), loading: "lazy" });
+    img.onerror = () => img.replaceWith(el("span", { className: "thumb" }, ext(i.key)));
+    return el("li", {}, el("div", { className: "line" }, img, el("span", { className: "name" }, el("span", { dir: "auto", title: i.name }, i.name), el("small", {}, i.why)), pick));
+  };
+  // a group's list is drawn again when an icon moves in or out; the open ones stay open, focus stays on the moved icon
+  function draw(moved) {
+    holder.replaceChildren(...names.map((name, n) => {
+      const rows = all.filter((i) => into.get(i.key) === n);
+      if (!rows.length) return null;
+      const d = el("details", { className: "stay", open: opened.has(name) }, el("summary", {}, el("b", {}, name), el("span", { className: "soft" }, many(rows.length, "icon"))), el("ul", { className: "files" }, ...rows.map(row)));
+      d.addEventListener("toggle", () => { d.open ? opened.add(name) : opened.delete(name); });
+      return d;
+    }).filter(Boolean));
+    if (moved) { const p = [...holder.querySelectorAll("select")].find((x) => x.dataset.k === moved); p?.closest("details")?.setAttribute("open", ""); p?.focus(); }
+  }
+  draw();
+  page("", el("div", {}, el("h1", {}, "Here is the plan for your desktop"),
+    el("p", { className: "soft" }, "Only the icons change place. No file moves. If an icon is in the wrong group, choose another one for it."),
+    auto && el("p", { className: "soft" }, "Auto arrange is on, so it will be turned off: with it on, Windows would put the icons back in its own order. Putting the icons back turns it on again.")),
+    holder,
+    el("div", { className: "bar" }, el("p", { className: "zero" }, el("span", { className: "num" }, "0"), "files moved"), el("button", { type: "button", className: "plain", on: { click: () => act("/api/home", {}) } }, "Cancel"), go));
+}
+function deskDone() {
+  const back = S.phase === "desk-returned", n = S.done;
+  page("mid", el("h1", {}, back ? (n ? "The icons are back" : "Nothing to put back") : "Your desktop is in order"),
+    el("div", { className: "facts" }, fact(n, back ? "put back" : "icons placed"), fact(0, "files moved")),
+    el("p", { className: "soft" }, back ? "Each icon is where it was before." : "Files first, then launchers, games and apps. Changed your mind? One click puts every icon back."),
+    el("div", { className: "row" }, el("button", { type: "button", className: "go", on: { click: () => act("/api/home", {}) } }, "Done"),
+      back ? null : el("button", { type: "button", className: "plain", on: { click: () => act("/api/desk/undo", {}) } }, "Put the icons back")));
+  say(S.result);
 }
 
 let spots = new Map(), queue = [], flying = 0, landed = 0, tally = new Map(), chosen = [];
@@ -206,7 +257,6 @@ function finished() {
   const undo = el("button", { type: "button", className: ok ? "plain" : "go", on: { click: () => act("/api/undo", { folder: S.root }) } }, "Put everything back");
   const show = el("button", { type: "button", className: "plain", on: { click: () => ask("/api/show", {}).catch((e) => fail(e.message)) } }, "Open the folder");
   const again = el("button", { type: "button", className: ok || undone ? "go" : "plain", on: { click: () => act("/api/home", {}) } }, ok ? "Done" : "Choose another folder");
-  const fact = (n, t) => el("div", {}, el("span", { className: "num" }, n.toLocaleString("en-US")), el("span", { className: "soft" }, t));
   page("mid", el("h1", {}, ok ? `${S.name} is tidy` : undone ? (total ? "Everything is back" : "Nothing to put back") : "Stopped early"),
     el("div", { className: "facts" }, fact(total, undone ? "put back" : "moved"), fact(0, "deleted")),
     el("p", { className: "soft" }, ok ? "Every file was counted before and after. Changed your mind? One click puts it all back, today or any other day." : undone ? "Each item is where it was before the tidy-up." : "The moves that were made are written down, so they can be put back."),
@@ -215,7 +265,10 @@ function finished() {
 }
 
 // ---------------------------------------------------------------- keeping up with app.py
-const SCREENS = { home, looking, plan, moving: working, returning: working, moved: finished, returned: finished, stopped: finished };
+const SCREENS = { home, looking, plan, moving: working, returning: working, moved: finished, returned: finished, stopped: finished,
+  "desk-looking": () => wait("Looking at your desktop", "Reading the icons and where each shortcut leads. Nothing is being changed."), desk: deskPlan,
+  arranging: () => wait("Arranging the icons", "Writing down where each icon is now, then placing them."), arranged: deskDone,
+  "desk-returning": () => wait("Putting the icons back", "Each icon goes back where it was."), "desk-returned": deskDone };
 async function tick() {
   const d = await ask(`/api/state?since=${since}&run=${run}`);
   if (d.run !== run) { run = d.run; since = 0; }

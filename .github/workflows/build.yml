@@ -34,7 +34,7 @@ jobs:
             --version-file version.txt --add-data "$(pwd -W)/scripts/ui:ui" scripts/app.py
       - name: Window tests against putback.exe
         shell: bash
-        run: PUTBACK_APP="$(pwd -W)/dist/putback.exe" python -m unittest tests.test_app -v
+        run: PUTBACK_APP="$(pwd -W)/dist/putback.exe" python -m unittest tests.test_app tests.test_desktop -v
       - uses: actions/upload-artifact@v7
         with:
           name: putback-windows

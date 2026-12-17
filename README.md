@@ -30,6 +30,14 @@ It works on its own, sorting by kind of file, or with Claude, which reads the na
 
 It is light. On Windows 11, putback itself used about 20 MB of memory and almost no processor while waiting; its window, an Edge window, added about 150 MB. While files move, putback uses about half of one processor core, because each move is saved to disk before it happens. Pictures are shown small: a folder of 12-megapixel photos is not loaded at full size.
 
+## Desktop icons (Windows)
+
+The start screen also has **Put the desktop icons in order**. It puts the icons on your desktop in columns: files and folders first, then game launchers (Steam, Epic, Riot, Battle.net, EA, Ubisoft and others), then games, then other apps. Only the icons change place. No file moves.
+
+- **You see the plan first.** The group is a guess from where each shortcut leads, so you can move any icon to another group before anything changes.
+- **One click puts them back.** Before it moves an icon, it writes down where every icon was and whether auto arrange was on. **Put the desktop icons back** returns each icon to its place, and turns auto arrange back on if it was on. It has to turn it off to arrange, or Windows would put the icons in its own order.
+- **Tested on fake files, not yet on a real desktop.** On Windows 11, in a stand-in: a window that shows a folder of fake files and shortcuts the way the desktop shows its icons. 25 icons were arranged and put back to the same pixel, and no file in the folder changed. Try it the same way with `python tests/demo_desktop.py`.
+
 ## What makes it safe
 
 - **No delete in the code.** The script has no call that deletes or overwrites a file. [A test](tests/test_putback.py) reads the source and fails if one appears.
@@ -70,6 +78,7 @@ python3 scripts/putback.py undo ~/Downloads
 - The script cannot delete, but the AI that runs it may have other tools. The skill tells it to use only this script; that is an instruction, not a lock.
 - In a synced folder (iCloud, OneDrive, Dropbox), moves sync to your other devices. Files kept only online are never opened, so they are not downloaded: they get no preview and are not checked for duplicates.
 - Undo needs the hidden `.putback` folder inside the folder you tidied.
+- The desktop groups are a guess. A game started through a program putback does not know lands in Apps, until you move it.
 
 ## Similar projects
 

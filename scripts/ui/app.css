@@ -67,6 +67,12 @@ summary::after { content: ""; width: 9px; height: 9px; border: solid var(--soft)
 details[open] > summary::after { transform: rotate(225deg) translate(-2px, -2px); }
 .files { list-style: none; margin: 0; padding: 0 20px 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 2px 20px; }
 .files label { display: flex; align-items: center; gap: 12px; min-height: 52px; cursor: pointer; }
+.files .line { display: flex; align-items: center; gap: 12px; min-height: 52px; }
+.files .line .name { flex: 1; }
+.files img.ico { object-fit: contain; padding: 4px; }
+.files select { font: inherit; font-size: 14px; width: 7.6em; min-height: 40px; padding: 0 6px; border-radius: 8px; border: 1px solid transparent; background: none; color: var(--soft); cursor: pointer; flex: none; }
+.files select:hover { border-color: var(--line); color: var(--ink); }
+.files option { background: var(--card); color: var(--ink); }
 .files input { width: 20px; height: 20px; accent-color: var(--ink); flex: none; }
 .files .thumb { width: 40px; height: 40px; border-radius: 8px; flex: none; object-fit: cover; background: var(--paper); display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--soft); border: 1px solid var(--line); text-transform: uppercase; overflow: hidden; }
 .files span.name { min-width: 0; } .files span.name > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
