@@ -19,8 +19,8 @@ plan, and one command puts everything back.
   `PUTBACK_APP=dist/putback.exe` runs the window tests against the built program.
 - `.github/workflows/test.yml` runs the tests on Windows, Mac and Linux. `build.yml` makes the two downloads:
   `putback.exe` (PyInstaller, from `scripts/app.py`, never from `putback.pyw`: Windows imports a `.pyw` as module
-  `putback`), tested against the window tests, and `putback.zip` (the skill). A `v*` tag puts both into a draft
-  release with `packaging/release-notes.md`; only the owner publishes it. `packaging/putback.ico` is
+  `putback`), tested against the window tests, and `putback-claude-skill.zip` (the skill). A `v*` tag publishes both
+  as a release with `packaging/release-notes.md`, so pushing a tag needs the owner's yes. `packaging/putback.ico` is
   `scripts/ui/icon.svg` as an icon, `packaging/version.py` writes the name and version Windows shows for the exe.
 - The window must stay light. The state it asks for every moment carries no plan, pictures are shrunk once to the
   size shown, and timers run only while something moves.
@@ -48,20 +48,11 @@ plan, and one command puts everything back.
 
 ## Where it stands
 
-Public at github.com/9kkd/putback. Works: engine, skill, window, `putback.exe`. Tested on Linux, and on Windows 11
-with Python 3.12: all tests, the window in a real Edge window (start-up, folder chooser, closing), online-only files
-marked as OneDrive marks them, and `putback.exe` with no Python on the PATH. On GitHub, `build` passed and `test`
-passed on Windows and Linux; the Mac jobs never got a runner (GitHub capacity), so Mac is still untested. Tag
-`v0.1.0` made a draft release with both downloads; the owner publishes it. The owner ran `putback.exe` on their own
-Downloads and OneDrive folders: every move in the journals is accounted for. `docs/putback.mp4` is the launch video,
-made smaller for the repository.
+Works: engine, skill, window, desktop icons, `putback.exe`. Tested on Linux, and on Windows 11 with Python 3.12 and
+against `putback.exe` with no Python on the PATH. Mac is still untested: the CI jobs for it never got a runner.
 
 Next, in this order:
 
-1. Arranging the desktop: built (`desktop.py`, the start screen's button, plan screen with "Move to", put back).
-   Tested on Windows 11 in the stand-in, by hand and in `tests/test_desktop.py`, also against `putback.exe`. Explorer
-   folder windows give icons no free place since Windows 7, so the stand-in hosts the shell's own browser in desktop
-   mode. On the owner's real desktop (yes given 2026-12-17; 65 icons, three screens): arranged, all put back to the
-   same pixel, arranged again. Their desktop is left arranged; its record is in `%LOCALAPPDATA%\putback\desktop`.
-2. Mac tests running in CI, then a Mac app (`.app`).
-3. Sorting photos by the date they were taken (EXIF), and finding near-identical photos. Suggest only, never decide.
+1. Mac tests running in CI, then a Mac app (`.app`).
+2. Sorting photos by the date they were taken (EXIF), and finding near-identical photos. Suggest only, never decide.
+3. Signing `putback.exe`, so SmartScreen stops warning.

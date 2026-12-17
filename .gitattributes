@@ -1,1 +1,9 @@
 *.bat text eol=crlf
+
+# Left out of "Download ZIP", so people get only what they run
+/.github export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/CLAUDE.md export-ignore
+/docs export-ignore
+/packaging export-ignore

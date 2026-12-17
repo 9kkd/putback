@@ -2,9 +2,8 @@ name: build
 
 # Makes the two downloads and keeps them on each run's page:
 #   putback.exe  the Windows app, no Python needed, tested here against the window tests
-#   putback.zip  the skill, for Claude apps
-# A version tag such as v0.1.0 also puts both into a draft release. A draft is seen only by the owner;
-# it reaches anyone else only when the owner publishes it by hand.
+#   putback-claude-skill.zip  the skill, for Claude apps
+# A version tag such as v0.3.0 also publishes both as a release, so only the owner pushes one.
 
 on:
   push:
@@ -45,15 +44,15 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - name: Make putback.zip
+      - name: Make putback-claude-skill.zip
         run: |
           mkdir -p out/putback
           cp -r SKILL.md LICENSE scripts out/putback/
-          cd out && zip -r -X ../putback.zip putback
+          cd out && zip -r -X ../putback-claude-skill.zip putback
       - uses: actions/upload-artifact@v7
         with:
           name: putback-skill
-          path: putback.zip
+          path: putback-claude-skill.zip
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -68,9 +67,9 @@ jobs:
         with:
           path: out
           merge-multiple: true
-      - name: Draft release
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" out/putback.exe out/putback.zip --draft \
-            --title "putback $GITHUB_REF_NAME" --notes-file packaging/release-notes.md
+          gh release create "$GITHUB_REF_NAME" out/putback.exe out/putback-claude-skill.zip \
+            --title "putback ${GITHUB_REF_NAME#v}" --notes-file packaging/release-notes.md

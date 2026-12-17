@@ -1,11 +1,20 @@
-putback tidies a folder by moving files only. It never deletes, you approve the plan first, and one button puts everything back.
+putback tidies your files and your desktop. It only moves, it never deletes, and one click puts everything back.
 
-**New in 0.2.0: desktop icons (Windows).** The start screen has **Put the desktop icons in order**. It lines up the icons on your desktop with no gaps: files and folders first, then game launchers, then games, then other apps. Only the icons change place; no file moves. You see the plan first and can move any icon to another group, because the grouping is a guess from where each shortcut leads. **Put the desktop icons back** returns every icon to where it was. Tested on Windows 11 with fake files, and on one real desktop of 65 icons.
+## Windows
 
-**Windows:** download `putback.exe` below and double-click it. It needs no Python. It is not signed, so the first time Windows SmartScreen says it "protected your PC": choose **More info**, then **Run anyway**.
+1. Download **putback.exe** below. It is one file: nothing to install, no Python needed.
+2. Double-click it. It is not signed, so the first time Windows SmartScreen says it "protected your PC": choose **More info**, then **Run anyway**.
+3. Pick a folder and read the plan. Nothing moves until you say so.
 
-**Claude apps:** download `putback.zip` below and upload it under Settings → Capabilities → Skills.
+## New in this version
 
-**Mac and Linux:** download the source code below and run `python3 scripts/app.py`. It needs Python 3.9 or newer.
+- **Add putback to the desktop:** one click on the start screen adds a shortcut. It never replaces a file that is there.
+- **Every icon loads:** the plan for your desktop now shows the real picture of each icon.
+- From 0.2.0: **Put the desktop icons in order.** Files and folders, then launchers, games and apps, with no gaps. Only the icons move, and one click puts them back.
+
+## The other files
+
+- **putback-claude-skill.zip** is for Claude apps: upload it under Settings → Capabilities → Skills.
+- **Source code** is for Mac, Linux and the curious: run `python3 scripts/app.py` with Python 3.9 or newer.
 
 It is not a backup. Keep one.
