@@ -32,7 +32,7 @@ It is light. On Windows 11, putback itself used about 20 MB of memory and almost
 
 ## Desktop icons (Windows)
 
-The start screen also has **Put the desktop icons in order**. It puts the icons on your desktop in columns: files and folders first, then game launchers (Steam, Epic, Riot, Battle.net, EA, Ubisoft and others), then games, then other apps. Only the icons change place. No file moves.
+The start screen also has **Put the desktop icons in order**. It lines up the icons on your desktop, down one column and on into the next, with no gaps: files and folders first, then game launchers (Steam, Epic, Riot, Battle.net, EA, Ubisoft and others), then games, then other apps. Only the icons change place. No file moves.
 
 - **You see the plan first.** The group is a guess from where each shortcut leads, so you can move any icon to another group before anything changes.
 - **One click puts them back.** Before it moves an icon, it writes down where every icon was and whether auto arrange was on. **Put the desktop icons back** returns each icon to its place, and turns auto arrange back on if it was on. It has to turn it off to arrange, or Windows would put the icons in its own order.

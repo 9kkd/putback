@@ -72,11 +72,11 @@ class Groups(unittest.TestCase):
         self.assertEqual([r["order"] for r in rows], [0, 1, 2, 3, 4])
 
     def test_layout(self):
-        area, step = (0, 0, 400, 302), (75, 100)  # room for 5 columns of 3
-        spots = d.layout([["a", "b", "c", "d"], ["e"], [], ["f"]], area, step, (13, 2))
-        self.assertEqual(spots, {"a": (13, 2), "b": (13, 102), "c": (13, 202), "d": (88, 2), "e": (163, 2), "f": (238, 2)})
-        crowded = d.layout([list("abcdefg"), list("hijkl"), list("mn")], area, step)  # 6 columns needed: groups follow on
-        self.assertEqual((crowded["h"], crowded["n"]), ((150, 100), (300, 100)))
+        area, step = (0, 0, 400, 302), (75, 100)  # columns of 3
+        spots = d.layout([["a", "b", "c", "d"], ["e"], [], ["f"]], area, step, (13, 2))  # one after another, no gap
+        self.assertEqual(spots, {"a": (13, 2), "b": (13, 102), "c": (13, 202), "d": (88, 2), "e": (88, 102), "f": (88, 202)})
+        many = d.layout([list("abcdefg"), list("hijkl"), list("mn")], area, step)
+        self.assertEqual((many["h"], many["n"]), ((150, 100), (300, 100)))
         icons = [{"x": 13 + 75 * c, "y": 2 + 100 * r} for c in range(3) for r in range(2)] + [{"x": 50, "y": 70}]
         self.assertEqual(d.grid(icons, area, step), (13, 2))
 
@@ -130,11 +130,11 @@ class StandIn(unittest.TestCase):
         keys[0].remove(player); keys[3].insert(0, player)  # the person moved it to Apps; it takes its place by name
         self.assertEqual(d.arrange(keys, s), len(before))
         after = self.places(s)
-        column = lambda group: {after[n][0] for n in group}
-        self.assertLess(max(column(n for n in names[FILES] if n != "PlayerSetup")), min(column(names[LAUNCHERS])))
-        self.assertLess(max(column(names[LAUNCHERS])), min(column(names[GAMES])))
-        self.assertLess(max(column(names[GAMES])), min(column(names[APPS] + ["PlayerSetup"])))
-        self.assertGreater(after["PlayerSetup"], after["Photo Studio"])  # down the column: after it, by name
+        order = sorted(after, key=after.get)  # down each column, then the next one
+        rest = [n for n in names[FILES] if n != "PlayerSetup"]
+        self.assertEqual(order, rest + names[LAUNCHERS] + names[GAMES] + names[APPS] + ["PlayerSetup"])  # by name, no gaps
+        step_y = min(b[1] - a[1] for a, b in zip(map(after.get, order), map(after.get, order[1:])) if a[0] == b[0])
+        self.assertTrue(all(b[1] - a[1] == step_y or b[0] > a[0] for a, b in zip(map(after.get, order), map(after.get, order[1:]))))
         self.assertTrue(d.plan(s)["waiting"])
         self.assertEqual(d.undo(s), len(before))
         self.assertEqual(self.places(s), before)

@@ -125,20 +125,12 @@ def grid(icons, area, step):
 
 def layout(groups, area, step, offset=(0, 0)):
     """Where each icon goes, as Windows fills a desktop: down a column, then the next one to the right.
-    Each group starts a column of its own when there is room for that, else the groups follow on."""
+    The groups follow one another with no gap between them."""
     dx, dy = max(1, step[0]), max(1, step[1])
-    left, top, right, bottom = area[0] + offset[0], area[1] + offset[1], area[2], area[3]
-    rows, room = max(1, (bottom - top) // dy), max(1, (right - left) // dx)
-    apart = sum(-(-len(g) // rows) for g in groups) <= room
-    spots, n = {}, 0
-    for keys in groups:
-        for k in keys:
-            col, row = divmod(n, rows)
-            spots[k] = (left + col * dx, top + row * dy)
-            n += 1
-        if apart and n % rows:
-            n += rows - n % rows
-    return spots
+    left, top, bottom = area[0] + offset[0], area[1] + offset[1], area[3]
+    rows = max(1, (bottom - top) // dy)
+    keys = [k for g in groups for k in g]
+    return {k: (left + n // rows * dx, top + n % rows * dy) for n, k in enumerate(keys)}
 
 
 # ---------------------------------------------------------------- the record of where icons were
