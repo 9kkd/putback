@@ -1,0 +1,76 @@
+name: build
+
+# Makes the two downloads and keeps them on each run's page:
+#   putback.exe  the Windows app, no Python needed, tested here against the window tests
+#   putback.zip  the skill, for Claude apps
+# A version tag such as v0.1.0 also puts both into a draft release. A draft is seen only by the owner;
+# it reaches anyone else only when the owner publishes it by hand.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Build putback.exe
+        shell: bash
+        env:
+          VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+        run: |
+          python -m pip install --disable-pip-version-check pyinstaller==6.22.3
+          python packaging/version.py "$VERSION" version.txt
+          python -m PyInstaller --noconfirm --onefile --windowed --name putback --icon packaging/putback.ico \
+            --version-file version.txt --add-data "$(pwd -W)/scripts/ui:ui" scripts/app.py
+      - name: Window tests against putback.exe
+        shell: bash
+        run: PUTBACK_APP="$(pwd -W)/dist/putback.exe" python -m unittest tests.test_app -v
+      - uses: actions/upload-artifact@v7
+        with:
+          name: putback-windows
+          path: dist/putback.exe
+
+  skill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Make putback.zip
+        run: |
+          mkdir -p out/putback
+          cp -r SKILL.md LICENSE scripts out/putback/
+          cd out && zip -r -X ../putback.zip putback
+      - uses: actions/upload-artifact@v7
+        with:
+          name: putback-skill
+          path: putback.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, skill]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/putback.exe out/putback.zip --draft \
+            --title "putback $GITHUB_REF_NAME" --notes-file packaging/release-notes.md

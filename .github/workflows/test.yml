@@ -1,0 +1,38 @@
+name: test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.os }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The newest Python everywhere, and the oldest one putback supports.
+        os: [windows-latest, macos-latest, ubuntu-latest]
+        python: ["3.x"]
+        include:
+          - { os: windows-latest, python: "3.9" }
+          - { os: macos-latest, python: "3.9" }
+          - { os: ubuntu-24.04, python: "3.9" }  # newer Ubuntu has no Python 3.9 build
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Tests
+        run: python -m unittest discover tests -v
+      - name: Move 3,000 files and put them back, then again with the process killed partway
+        run: python tests/stress.py 3000
