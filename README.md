@@ -6,9 +6,9 @@
 
 <p align="center"><a href="https://github.com/9kkd/putback/releases/latest/download/putback.exe"><b>Download putback.exe</b></a></p>
 
-[![Watch putback in 32 seconds](docs/video.jpg)](docs/putback.mp4)
+[![Watch putback in 32 seconds](docs/video.jpg)](https://cdn.jsdelivr.net/gh/9kkd/putback@7139188fe69fe566edefd1091c1e42fd2a20ee30/docs/putback.mp4)
 
-<p align="center"><a href="docs/putback.mp4">Watch the video</a> (32 seconds, with sound). The numbers in it come from real tests, described under <a href="#tested">Tested</a>.</p>
+<p align="center"><a href="https://cdn.jsdelivr.net/gh/9kkd/putback@7139188fe69fe566edefd1091c1e42fd2a20ee30/docs/putback.mp4">Watch the video</a> (32 seconds, with sound). The numbers in it come from real tests, described under <a href="#tested">Tested</a>.</p>
 
 ## What it does
 
