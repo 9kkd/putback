@@ -3,7 +3,8 @@ name: build
 # Makes the two downloads and keeps them on each run's page:
 #   putback.exe  the Windows app, no Python needed, tested here against the window tests
 #   putback-claude-skill.zip  the skill, for Claude apps
-# A version tag such as v0.3.0 also publishes both as a release, so only the owner pushes one.
+# A version tag such as v0.3.0 also publishes both as a release, so only the owner makes one:
+# push the tag, or publish a release for a new tag on the releases page and this adds the files to it.
 
 on:
   push:
@@ -71,5 +72,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" out/putback.exe out/putback-claude-skill.zip \
-            --title "putback ${GITHUB_REF_NAME#v}" --notes-file packaging/release-notes.md
+          title="putback ${GITHUB_REF_NAME#v}"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then  # made by hand on the releases page
+            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file packaging/release-notes.md
+            gh release upload "$GITHUB_REF_NAME" out/putback.exe out/putback-claude-skill.zip --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" out/putback.exe out/putback-claude-skill.zip \
+              --title "$title" --notes-file packaging/release-notes.md
+          fi
